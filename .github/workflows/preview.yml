@@ -37,7 +37,7 @@ jobs:
       - name: Prepare website
         run: |
           mkdir -p _site
-          cp index.html _site/
+          cp *.html _site/
 
           for dir in assets universities data; do
             if [ -d "$dir" ]; then
