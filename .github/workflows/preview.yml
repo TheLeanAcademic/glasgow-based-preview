@@ -2,6 +2,9 @@ name: Deploy Preview
 
 on:
   workflow_dispatch:
+  repository_dispatch:
+    types:
+      - glasgow-based-dev-updated
   push:
     branches:
       - main
@@ -34,17 +37,32 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
-      - name: Prepare website
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+
+      - name: Install Jekyll
         run: |
-          mkdir -p _site
-          cp *.html _site/
+          gem install jekyll --no-document
+          gem install kramdown-parser-gfm --no-document
 
-          for dir in assets universities data; do
-            if [ -d "$dir" ]; then
-              cp -R "$dir" _site/
-            fi
-          done
+      - name: Configure preview base path
+        run: |
+          if grep -q '^baseurl:' _config.yml; then
+            sed -i 's|^baseurl:.*|baseurl: /glasgow-based-preview|' _config.yml
+          else
+            printf '\nbaseurl: /glasgow-based-preview\n' >> _config.yml
+          fi
+          sed -i 's|^url:.*|url: https://theleanacademic.github.io|' _config.yml
 
+      - name: Build website
+        run: |
+          JEKYLL_ENV=production jekyll build \
+            --baseurl /glasgow-based-preview \
+            --destination _site
+
+          rm -f _site/CNAME _site/.nojekyll
           find _site -name '*.html' -exec sed -i \
             's|<head>|<head><meta name="robots" content="noindex">|' {} +
 
